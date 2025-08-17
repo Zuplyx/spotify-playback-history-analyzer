@@ -23,6 +23,7 @@ def load_data(file_path: str) -> pd.DataFrame:
         'master_metadata_album_artist_name',
         'master_metadata_album_album_name',
         'spotify_track_uri',
+        'conn_country',
         'shuffle',
         'skipped'
     ]
