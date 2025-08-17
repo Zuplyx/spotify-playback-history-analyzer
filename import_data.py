@@ -1,6 +1,7 @@
 import pandas as pd
 import os
 
+
 def load_data(file_path: str) -> pd.DataFrame:
     """
     Load data from a JSON file containing Spotify extended playback data. into a Pandas DataFrame.
@@ -11,7 +12,7 @@ def load_data(file_path: str) -> pd.DataFrame:
     df: pd.DataFrame = pd.read_json(file_path)
 
     # Convert the 'ts' column to a datetime type
-    df['ts'] = pd.to_datetime(df['ts'])
+    df['ts'] = pd.to_datetime(df['ts'], utc=True)
 
     # Select a subset of columns you are interested in
     columns_of_interest = [
@@ -27,6 +28,7 @@ def load_data(file_path: str) -> pd.DataFrame:
     ]
     return df[columns_of_interest]
 
+
 def load_files(folder_path: str) -> pd.DataFrame:
     """
     Load all JSON files in a specified folder into a single DataFrame.
@@ -40,8 +42,8 @@ def load_files(folder_path: str) -> pd.DataFrame:
     # Loop through each JSON file and load it into a DataFrame
     for file_name in json_files:
         try:
-           df = load_data(file_name)
-           dfs.append(df)
+            df = load_data(folder_path + '/' + file_name)
+            dfs.append(df)
         except Exception as e:
             print(f"Error processing {file_name}: {e}")
     # Concatenate all DataFrames into one
