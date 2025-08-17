@@ -1,8 +1,9 @@
+import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.ticker import FuncFormatter
+from pandas import Series
 
 
 def most_skipped_songs(df: pd.DataFrame) -> None:
@@ -59,14 +60,15 @@ def most_played_songs(df: pd.DataFrame) -> None:
     plt.show()
 
 
-def total_plays_by_time_of_day(df, timezone='Europe/Berlin') -> None:
+def total_plays_by_time_of_day(df: pd.DataFrame, timezone: str = 'Europe/Berlin') -> None:
     """
     This function calculates the total number of plays for each hour of the day and plots the results.
     :param timezone: timezone to use for the analysis. Default is 'Europe/Berlin'.
     :param df: DataFrame containing Spotify extended playback data.
     """
     # Convert the timestamp to a datetime object and extract the hour of the day.
-    df['hour_of_day'] = df['ts'].dt.tz_convert(timezone).dt.hour
+    df['ts'] = convert_to_timezone(df['ts'], timezone)
+    df['hour_of_day'] = df['ts'].dt.hour
 
     # Group by hour of day and count the total plays.
     plays_by_hour = df.groupby('hour_of_day').size().reset_index(name='total_plays')
@@ -80,14 +82,15 @@ def total_plays_by_time_of_day(df, timezone='Europe/Berlin') -> None:
     plt.show()
 
 
-def total_plays_by_day_of_week(df, timezone='Europe/Berlin') -> None:
+def total_plays_by_day_of_week(df: pd.DataFrame, timezone: str = 'Europe/Berlin') -> None:
     """
     This function calculates the total number of plays for each day of the week and plots the results.
     :param timezone: timezone to use for the analysis. Default is 'Europe/Berlin'.
     :param df: DataFrame containing Spotify extended playback data.
     """
     # Convert timestamp to datetime and extract the day of the week
-    df['day_of_week'] = df['ts'].dt.tz_convert(timezone).dt.day_name()
+    df['ts'] = convert_to_timezone(df['ts'], timezone)
+    df['day_of_week'] = df['ts'].dt.day_name()
 
     # Convert the 'day_of_week' column to a categorical type with ordered categories
     weekday_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -104,7 +107,28 @@ def total_plays_by_day_of_week(df, timezone='Europe/Berlin') -> None:
     plt.show()
 
 
-def apply_time_formatter(ax: Axes, axis: str="y") -> None:
+def platforms_distribution(df: pd.DataFrame) -> None:
+    """
+    Plot the distribution of platforms in the dataset.
+    :param df:
+    """
+    # Group the data by 'platform' and count the number of plays for each platform
+    platform: pd.DataFrame = df.groupby('platform').size().reset_index(name='total_plays')
+
+    # Group small values in other category
+    platform = group_small_slices_df(platform, 'platform', 'total_plays')
+
+    plt.figure(figsize=(12, 8))
+    plt.title('Platform distribution')
+
+    plt.pie(platform['total_plays'], labels=platform['platform'])
+    plt.tight_layout()
+    plt.show()
+
+
+# HELPER FUNCTIONS
+
+def apply_time_formatter(ax: Axes, axis: str = "y") -> None:
     """
     Apply a global time formatter (s, m, h) to a matplotlib axis containing millisecond values.
 
@@ -137,3 +161,47 @@ def apply_time_formatter(ax: Axes, axis: str="y") -> None:
         ax.set_ylabel(f"Time ({unit})")
     else:
         ax.set_xlabel(f"Time ({unit})")
+
+
+def group_small_slices_df(df: pd.DataFrame, category_col: str, value_col: str, threshold: float = 0.05,
+                          other_label: str = "Other") -> pd.DataFrame:
+    """
+    Group slices of a pie chart below a percentage threshold into one category.
+
+    :param df: DataFrame containing the data.
+    :type df: pd.DataFrame
+    :param category_col: Column name containing category labels.
+    :type category_col: str
+    :param value_col: Column name containing numeric values.
+    :type value_col: str
+    :param threshold: Minimum fraction (0–1). Categories smaller than this are grouped. Default is 0.05.
+    :type threshold: float
+    :param other_label: Label for the grouped category. Default is "Other".
+    :type other_label: str
+    :return: A DataFrame with the grouped categories and their values, ready for plotting.
+    :rtype: pd.DataFrame
+    """
+    total = df[value_col].sum()
+    df = df.copy()
+    df["fraction"] = df[value_col] / total
+
+    small = df["fraction"] < threshold
+    if small.any():
+        other_sum = df.loc[small, value_col].sum()
+        grouped = df.loc[~small, [category_col, value_col]]
+        grouped = pd.concat([grouped, pd.DataFrame({category_col: [other_label], value_col: [other_sum]})],
+                            ignore_index=True)
+    else:
+        grouped = df[[category_col, value_col]]
+
+    return grouped
+
+
+def convert_to_timezone(series: Series, timezone: str) -> Series:
+    """
+    Convert a series to the given timezone
+    :param series: series to convert
+    :param timezone: timezone to convert to
+    :return: converted time series
+    """
+    return series.dt.tz_convert(timezone)
