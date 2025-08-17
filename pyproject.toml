@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "spotifyanalysis"
+version = "0.1.0"
+description = ""
+authors = ["Patrick Schmitt <patrick_98@t-online.de>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+pandas = "==2.3.1"
+seaborn = "==0.13.2"
+pandas-stubs = "==2.3.0.250703"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
