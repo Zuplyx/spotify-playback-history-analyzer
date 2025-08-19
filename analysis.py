@@ -155,7 +155,8 @@ def platforms_distribution(df: pd.DataFrame, year: int = None) -> None:
     plt.tight_layout()
     plt.show()
 
-def playtime_by_year(df:pd.DataFrame) -> None:
+
+def playtime_by_year(df: pd.DataFrame) -> None:
     """
     Plot the playtime distribution by year.
     :param df: DataFrame containing the data
