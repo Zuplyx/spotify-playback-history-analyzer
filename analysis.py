@@ -6,12 +6,20 @@ from matplotlib.ticker import FuncFormatter
 from pandas import Series
 
 
-def most_skipped_songs(df: pd.DataFrame) -> None:
+def most_skipped_songs(df: pd.DataFrame, year: int = None) -> None:
     """
     Find the songs that have been skipped the most.
 
     :param df: DataFrame containing Spotify extended playback data.
+    :param year: optional year to filter the data by
     """
+    plt.figure(figsize=(10, 6))
+
+    if year:
+        df = filter_by_year(df, year)
+        plt.title(f'Most Skipped Songs in {year}')
+    else:
+        plt.title('Most Skipped Songs')
 
     # Create a combined column for artist and track name. This is necessary
     df['combined_artist_track'] = df['master_metadata_album_artist_name'] + ': ' + df['master_metadata_track_name']
@@ -26,8 +34,6 @@ def most_skipped_songs(df: pd.DataFrame) -> None:
     # Sort the results to see the most skipped songs first.
     skip_counts_sorted = skip_counts.sort_values(by='skip_count', ascending=False)
 
-    plt.figure(figsize=(10, 6))
-    plt.title('Most Skipped Songs')
     plt.ylabel('Track Name')
     plt.xlabel('Number of Skips')
     sns.barplot(y='combined_artist_track', x='skip_count', data=skip_counts_sorted.head(25))
@@ -35,12 +41,21 @@ def most_skipped_songs(df: pd.DataFrame) -> None:
     plt.show()
 
 
-def most_played_songs(df: pd.DataFrame) -> None:
+def most_played_songs(df: pd.DataFrame, year: int = None) -> None:
     """
     Find the songs that have been played the most.
 
     :param df: DataFrame containing Spotify extended playback data.
+    :param year: optional year to filter the data by
     """
+
+    plt.figure(figsize=(10, 6))
+
+    if year:
+        df = filter_by_year(df, year)
+        plt.title(f'Most Played Songs in {year}')
+    else:
+        plt.title('Most Played Songs')
 
     # Create a combined column for artist and track name. This is necessary
     df['combined_artist_track'] = df['master_metadata_album_artist_name'] + ': ' + df['master_metadata_track_name']
@@ -50,8 +65,6 @@ def most_played_songs(df: pd.DataFrame) -> None:
     # Step 3: Sort the results in descending order to see the most played songs first.
     most_played_songs_df = total_ms_played.sort_values(by='total_ms_played', ascending=False)
 
-    plt.figure(figsize=(10, 6))
-    plt.title('Most Played Songs')
     plt.ylabel('Track Name')
     plt.xlabel('Time played')
     ax: Axes = sns.barplot(y='combined_artist_track', x='total_ms_played', data=most_played_songs_df.head(25))
@@ -60,12 +73,21 @@ def most_played_songs(df: pd.DataFrame) -> None:
     plt.show()
 
 
-def total_plays_by_time_of_day(df: pd.DataFrame, timezone: str = 'Europe/Berlin') -> None:
+def total_plays_by_time_of_day(df: pd.DataFrame, timezone: str = 'Europe/Berlin', year: int = None) -> None:
     """
     This function calculates the total number of plays for each hour of the day and plots the results.
     :param timezone: timezone to use for the analysis. Default is 'Europe/Berlin'.
     :param df: DataFrame containing Spotify extended playback data.
+    :param year: optional year to filter the data by
     """
+    plt.figure(figsize=(10, 6))
+
+    if year:
+        df = filter_by_year(df, year)
+        plt.title(f'Total plays by hour of day in {year}')
+    else:
+        plt.title('Total plays by hour of day')
+
     # Convert the timestamp to a datetime object and extract the hour of the day.
     df['ts'] = convert_to_timezone(df['ts'], timezone)
     df['hour_of_day'] = df['ts'].dt.hour
@@ -73,8 +95,6 @@ def total_plays_by_time_of_day(df: pd.DataFrame, timezone: str = 'Europe/Berlin'
     # Group by hour of day and count the total plays.
     plays_by_hour = df.groupby('hour_of_day').size().reset_index(name='total_plays')
 
-    plt.figure(figsize=(10, 6))
-    plt.title('Total plays by hour of day')
     plt.ylabel('Total plays')
     plt.xlabel('Hour of day')
     sns.barplot(y='total_plays', x='hour_of_day', data=plays_by_hour)
@@ -82,24 +102,28 @@ def total_plays_by_time_of_day(df: pd.DataFrame, timezone: str = 'Europe/Berlin'
     plt.show()
 
 
-def total_plays_by_day_of_week(df: pd.DataFrame, timezone: str = 'Europe/Berlin') -> None:
+def total_plays_by_day_of_week(df: pd.DataFrame, timezone: str = 'Europe/Berlin', year: int = None) -> None:
     """
     This function calculates the total number of plays for each day of the week and plots the results.
     :param timezone: timezone to use for the analysis. Default is 'Europe/Berlin'.
     :param df: DataFrame containing Spotify extended playback data.
+    :param year: optional year to filter the data by
     """
-    # Convert timestamp to datetime and extract the day of the week
-    df['ts'] = convert_to_timezone(df['ts'], timezone)
-    df['day_of_week'] = df['ts'].dt.day_name()
+    plt.figure(figsize=(10, 6))
 
-    # Convert the 'day_of_week' column to a categorical type with ordered categories
+    if year:
+        df = filter_by_year(df, year)
+        plt.title(f'Total plays by day of week in {year}')
+    else:
+        plt.title('Total plays by day of week')
+
+    # Convert timestamp to correct timezone and extract the day of the week
+    df['ts'] = convert_to_timezone(df['ts'], timezone)
     weekday_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-    df['day_of_week'] = pd.Categorical(df['day_of_week'], categories=weekday_order, ordered=True)
+    df['day_of_week'] = df['ts'].dt.day_name().astype('category').cat.set_categories(weekday_order)
 
     plays_by_day_of_week = df.groupby('day_of_week', observed=False).size().reset_index(name='total_plays')
 
-    plt.figure(figsize=(10, 6))
-    plt.title('Total plays by day of week')
     plt.ylabel('Total plays')
     plt.xlabel('Day of week')
     sns.barplot(y='total_plays', x='day_of_week', data=plays_by_day_of_week)
@@ -107,21 +131,49 @@ def total_plays_by_day_of_week(df: pd.DataFrame, timezone: str = 'Europe/Berlin'
     plt.show()
 
 
-def platforms_distribution(df: pd.DataFrame) -> None:
+def platforms_distribution(df: pd.DataFrame, year: int = None) -> None:
     """
     Plot the distribution of platforms in the dataset.
+    :param year: optional year to filter the data by
     :param df:
     """
+    plt.figure(figsize=(12, 8))
+
+    if year:
+        df = filter_by_year(df, year)
+        plt.title(f'Platform distribution in {year}')
+    else:
+        plt.title('Platform distribution')
+
     # Group the data by 'platform' and count the number of plays for each platform
     platform: pd.DataFrame = df.groupby('platform').size().reset_index(name='total_plays')
 
     # Group small values in other category
     platform = group_small_slices_df(platform, 'platform', 'total_plays')
 
-    plt.figure(figsize=(12, 8))
-    plt.title('Platform distribution')
-
     plt.pie(platform['total_plays'], labels=platform['platform'])
+    plt.tight_layout()
+    plt.show()
+
+def playtime_by_year(df:pd.DataFrame) -> None:
+    """
+    Plot the playtime distribution by year.
+    :param df: DataFrame containing the data
+    """
+    plt.figure(figsize=(10, 6))
+
+    # Group the data by 'year' and calculate the total playtime for each year
+    df['year'] = df['ts'].dt.year
+    total_ms_played = df.groupby('year')['ms_played'].sum().reset_index(name='total_ms_played')
+
+    # Step 3: Sort the results in descending order to see the most played songs first.
+    most_played_songs_df = total_ms_played.sort_values(by='year', ascending=False)
+
+    plt.title('Total playtime by year')
+    plt.ylabel('Year')
+    plt.xlabel('Time played')
+    ax: Axes = sns.barplot(x='year', y='total_ms_played', data=most_played_songs_df)
+    apply_time_formatter(ax, axis="y")
     plt.tight_layout()
     plt.show()
 
@@ -205,3 +257,13 @@ def convert_to_timezone(series: Series, timezone: str) -> Series:
     :return: converted time series
     """
     return series.dt.tz_convert(timezone)
+
+
+def filter_by_year(df: pd.DataFrame, year: int) -> pd.DataFrame:
+    """
+    Filter a dataframe by year
+    :param df: dataframe to filter
+    :param year: year to filter by
+    :return: filtered dataframe (as a copy, not a view)
+    """
+    return df[df['ts'].dt.year == year].copy()
